@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ecossistema RCS — Fluxograma do Agente</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#16302b; --board-deep:#0f231f; --chalk:#f2f0e9; --chalk-dim:#b8c4be;
+    --giz:#ffd95e; --zap:#35c97a; --meta:#4fa3ff; --insta:#ff7bac; --card:#1d3a34;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(255,255,255,.035), transparent 45%),
+      radial-gradient(ellipse at 85% 70%, rgba(255,255,255,.03), transparent 40%),
+      var(--board);
+    color:var(--chalk);
+    font-family:'Atkinson Hyperlegible',system-ui,sans-serif;
+    line-height:1.55; padding-bottom:70px;
+  }
+  header{padding:44px 22px 20px;max-width:720px;margin:0 auto;text-align:center}
+  .eyebrow{display:inline-block;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--giz);border:1.5px dashed rgba(255,217,94,.5);border-radius:999px;padding:6px 14px;margin-bottom:16px}
+  h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(26px,6vw,42px);line-height:1.12;margin-bottom:12px}
+  h1 .destaque{color:var(--giz);text-decoration:underline wavy;text-decoration-thickness:2px;text-underline-offset:6px}
+  header p{color:var(--chalk-dim);max-width:520px;margin:0 auto;font-size:15.5px}
+
+  .quadro{max-width:560px;margin:22px auto 0;padding:0 8px}
+  svg{width:100%;height:auto;display:block}
+  .no-rect{fill:var(--card);stroke:var(--chalk);stroke-width:1.6;transition:filter .2s}
+  .no-group{cursor:pointer;outline:none}
+  .no-group:hover .no-rect,.no-group:focus .no-rect{filter:brightness(1.3)}
+  .no-titulo{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;fill:var(--chalk);text-anchor:middle;pointer-events:none}
+  .no-sub{font-size:10.5px;fill:var(--chalk-dim);text-anchor:middle;pointer-events:none}
+  .no-num{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:12px;fill:var(--board-deep);text-anchor:middle;pointer-events:none}
+  .selo{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:10px;text-anchor:middle;pointer-events:none}
+  .caminho{fill:none;stroke:var(--chalk-dim);stroke-width:1.6;stroke-dasharray:6 7;opacity:.65}
+  .caminho.loop{stroke:var(--giz);opacity:.55}
+  .caminho.futuro{stroke:var(--meta);opacity:.5;stroke-dasharray:2 6}
+  .pulso{filter:drop-shadow(0 0 6px currentColor)}
+  .rotulo-caminho{font-size:9.5px;fill:var(--chalk-dim);text-anchor:middle;font-style:italic}
+  .rotulo-loop{fill:var(--giz);opacity:.9}
+  .toque{font-size:10px;fill:var(--chalk-dim);text-anchor:middle;opacity:.7}
+
+  .legenda{max-width:560px;margin:6px auto 0;padding:0 22px;display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+  .chip{font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid rgba(242,240,233,.25);color:var(--chalk-dim);display:flex;align-items:center;gap:7px}
+  .bolinha{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+  section.fases{max-width:720px;margin:48px auto 0;padding:0 22px}
+  section.fases h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:22px;margin-bottom:6px}
+  .sub-secao{color:var(--chalk-dim);font-size:14px;margin-bottom:20px}
+  .linha-fases{position:relative;margin-top:20px;padding-left:26px}
+  .linha-fases::before{content:'';position:absolute;left:8px;top:6px;bottom:6px;border-left:2px dashed rgba(242,240,233,.3)}
+  .fase{position:relative;padding-bottom:24px}
+  .fase::before{content:'';position:absolute;left:-24px;top:5px;width:14px;height:14px;border-radius:50%;background:var(--giz);box-shadow:0 0 0 4px rgba(255,217,94,.15)}
+  .fase h3{font-family:'Bricolage Grotesque',sans-serif;font-size:16px;font-weight:700;margin-bottom:4px}
+  .fase span{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--giz)}
+  .fase p{font-size:14px;color:var(--chalk-dim)}
+
+  .rodape{max-width:720px;margin:44px auto 0;padding:22px;text-align:center;color:var(--chalk-dim);font-size:13px;border-top:1px dashed rgba(242,240,233,.2)}
+  .rodape strong{color:var(--giz)}
+
+  /* ===== MODAL (janelinha) ===== */
+  .veu{
+    position:fixed;inset:0;background:rgba(10,22,19,.75);
+    backdrop-filter:blur(3px);
+    display:none;align-items:flex-end;justify-content:center;
+    z-index:50;padding:0;
+  }
+  .veu.aberto{display:flex}
+  .janela{
+    background:var(--card);
+    border:1.5px solid rgba(255,217,94,.5);
+    border-bottom:none;
+    border-radius:22px 22px 0 0;
+    width:100%;max-width:560px;
+    max-height:82vh;overflow-y:auto;
+    padding:22px 22px 34px;
+    animation:sobe .28s ease;
+  }
+  @keyframes sobe{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .janela-topo{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+  .janela-num{flex-shrink:0;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:15px;color:var(--board-deep)}
+  .janela h3{font-family:'Bricolage Grotesque',sans-serif;font-size:19px;font-weight:800;line-height:1.2;padding-top:5px}
+  .fechar{margin-left:auto;flex-shrink:0;background:none;border:1.5px solid rgba(242,240,233,.3);color:var(--chalk);width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer;line-height:1}
+  .janela .selo-txt{display:inline-block;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:5px 12px;border-radius:999px;margin-bottom:12px}
+  .janela h4{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--giz);margin:16px 0 8px}
+  .janela p{font-size:14.5px;color:var(--chalk-dim);margin-bottom:8px}
+  .janela p strong{color:var(--chalk)}
+  .janela ol{padding-left:20px;margin-bottom:6px}
+  .janela ol li{font-size:14.5px;color:var(--chalk-dim);margin-bottom:7px}
+  .janela ol li strong{color:var(--chalk)}
+  .custo{display:inline-block;font-size:12px;font-weight:700;padding:5px 13px;border-radius:999px;margin-top:12px}
+  .custo.gratis{background:rgba(53,201,122,.15);color:var(--zap)}
+  .custo.centavos{background:rgba(255,217,94,.15);color:var(--giz)}
+  .custo.mensal{background:rgba(79,163,255,.15);color:var(--meta)}
+
+  @media (min-width:600px){
+    .veu{align-items:center;padding:20px}
+    .janela{border-radius:22px;border-bottom:1.5px solid rgba(255,217,94,.5)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .pulso{display:none}
+    .janela{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">RCS · Plano de Marketing Inteligente</div>
+  <h1>Do primeiro <span class="destaque">"oi"</span> até a matrícula de verdade</h1>
+  <p>Os pontinhos são leads viajando pelo sistema. <strong>Toque em qualquer caixa</strong> pra abrir a janelinha explicando o que o agente executa naquela etapa.</p>
+</header>
+
+<div class="quadro">
+<svg viewBox="0 0 420 1440" role="img" aria-label="Fluxograma do ecossistema do agente da RCS">
+
+  <!-- CAMINHOS -->
+  <path id="p1" class="caminho" d="M210,96 L210,178"/>
+  <path id="p2" class="caminho" d="M88,160 C110,190 148,205 172,214"/>
+  <path id="p3" class="caminho" d="M210,276 L210,356"/>
+  <path id="p4" class="caminho" d="M210,446 L210,520"/>
+  <path id="p4b" class="caminho futuro" d="M336,586 L298,586"/>
+  <path id="p5" class="caminho" d="M210,616 L210,690"/>
+  <path id="p6" class="caminho" d="M175,776 C140,812 120,840 114,872"/>
+  <path id="p7" class="caminho" d="M245,776 C280,812 300,840 306,872"/>
+  <path id="p8" class="caminho" d="M112,958 C130,1000 165,1025 195,1038"/>
+  <path id="p9" class="caminho" d="M308,958 C290,1000 255,1025 225,1038"/>
+  <path id="p10" class="caminho loop" d="M120,1080 C-30,1000 -30,220 150,72"/>
+
+  <!-- rótulos -->
+  <text class="rotulo-caminho" x="252" y="140">mensagem chega</text>
+  <text class="rotulo-caminho" x="262" y="320">dúvidas resolvidas</text>
+  <text class="rotulo-caminho" x="255" y="488">visita marcada</text>
+  <text class="rotulo-caminho" x="256" y="660">tudo registrado</text>
+  <text class="rotulo-caminho rotulo-loop" x="22" y="560" transform="rotate(-90 22 560)">anúncios e posts certos atraem novos pais</text>
+
+  <!-- PULSOS -->
+  <circle class="pulso" r="5" fill="#35c97a" color="#35c97a"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></circle>
+  <circle class="pulso" r="4" fill="#f2f0e9" color="#f2f0e9"><animateMotion dur="4s" begin="1s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
+  <circle class="pulso" r="5" fill="#35c97a" color="#35c97a"><animateMotion dur="3s" begin=".9s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
+  <circle class="pulso" r="5" fill="#35c97a" color="#35c97a"><animateMotion dur="3s" begin="1.8s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+  <circle class="pulso" r="4" fill="#4fa3ff" color="#4fa3ff"><animateMotion dur="2.5s" begin="2.5s" repeatCount="indefinite"><mpath href="#p4b"/></animateMotion></circle>
+  <circle class="pulso" r="5" fill="#ffd95e" color="#ffd95e"><animateMotion dur="3s" begin="2.6s" repeatCount="indefinite"><mpath href="#p5"/></animateMotion></circle>
+  <circle class="pulso" r="5" fill="#4fa3ff" color="#4fa3ff"><animateMotion dur="2.6s" begin="3.4s" repeatCount="indefinite"><mpath href="#p6"/></animateMotion></circle>
+  <circle class="pulso" r="5" fill="#ff7bac" color="#ff7bac"><animateMotion dur="2.6s" begin="3.6s" repeatCount="indefinite"><mpath href="#p7"/></animateMotion></circle>
+  <circle class="pulso" r="4" fill="#4fa3ff" color="#4fa3ff"><animateMotion dur="2.4s" begin="4.4s" repeatCount="indefinite"><mpath href="#p8"/></animateMotion></circle>
+  <circle class="pulso" r="4" fill="#ff7bac" color="#ff7bac"><animateMotion dur="2.4s" begin="4.6s" repeatCount="indefinite"><mpath href="#p9"/></animateMotion></circle>
+  <circle class="pulso" r="5" fill="#ffd95e" color="#ffd95e"><animateMotion dur="6.5s" begin="5s" repeatCount="indefinite"><mpath href="#p10"/></animateMotion></circle>
+
+  <!-- NÓS -->
+  <g class="no-group" data-modal="m1" tabindex="0" role="button">
+    <rect class="no-rect" x="130" y="40" width="160" height="56" rx="14" style="stroke:#35c97a"/>
+    <circle cx="150" cy="68" r="11" fill="#35c97a"/><text class="no-num" x="150" y="72">1</text>
+    <text class="no-titulo" x="222" y="64">Pai interessado</text>
+    <text class="no-sub" x="222" y="82">manda mensagem no WhatsApp</text>
+  </g>
+
+  <g class="no-group" data-modal="m2" tabindex="0" role="button">
+    <rect class="no-rect" x="18" y="112" width="140" height="50" rx="14"/>
+    <text class="no-titulo" x="88" y="133" style="font-size:13px">Base de</text>
+    <text class="no-titulo" x="88" y="149" style="font-size:13px">conhecimento</text>
+  </g>
+
+  <g class="no-group" data-modal="m3" tabindex="0" role="button">
+    <rect class="no-rect" x="120" y="182" width="180" height="94" rx="16" style="stroke:#ffd95e;stroke-width:2.2"/>
+    <circle cx="142" cy="206" r="11" fill="#ffd95e"/><text class="no-num" x="142" y="210">2</text>
+    <text class="no-titulo" x="222" y="212" style="font-size:17px">Agente de IA</text>
+    <text class="no-sub" x="212" y="232">recebe, entende, consulta</text>
+    <text class="no-sub" x="212" y="248">a base e responde</text>
+    <text class="no-sub" x="212" y="264" style="fill:#ffd95e">o coração do sistema</text>
+  </g>
+
+  <g class="no-group" data-modal="m4" tabindex="0" role="button">
+    <rect class="no-rect" x="112" y="360" width="196" height="86" rx="14" style="stroke:#35c97a;stroke-width:2.2"/>
+    <circle cx="136" cy="384" r="11" fill="#35c97a"/><text class="no-num" x="136" y="388">3</text>
+    <text class="no-titulo" x="222" y="390">Visita agendada</text>
+    <text class="no-sub" x="212" y="410">agente marca dia e hora</text>
+    <rect x="134" y="420" width="152" height="18" rx="9" fill="#35c97a"/>
+    <text class="selo" x="210" y="433" fill="#0f231f">✓ LEAD CONVERTIDO</text>
+  </g>
+
+  <g class="no-group" data-modal="m5" tabindex="0" role="button">
+    <rect class="no-rect" x="112" y="524" width="196" height="92" rx="14" style="stroke:#4fa3ff;stroke-width:2.2"/>
+    <circle cx="136" cy="548" r="11" fill="#4fa3ff"/><text class="no-num" x="136" y="552">4</text>
+    <text class="no-titulo" x="222" y="554">Matrícula feita</text>
+    <text class="no-sub" x="212" y="574">confirmada no sistema da escola</text>
+    <rect x="130" y="586" width="160" height="18" rx="9" fill="#4fa3ff"/>
+    <text class="selo" x="210" y="599" fill="#0f231f">✓✓ CONVERSÃO REAL</text>
+  </g>
+
+  <g class="no-group" data-modal="m6" tabindex="0" role="button">
+    <rect class="no-rect" x="330" y="556" width="80" height="60" rx="12" style="stroke:#4fa3ff;stroke-dasharray:4 4"/>
+    <text class="no-titulo" x="370" y="580" style="font-size:12px">KM</text>
+    <text class="no-titulo" x="370" y="595" style="font-size:12px">Escolar</text>
+    <text class="no-sub" x="370" y="609" style="font-size:8.5px">(futuro)</text>
+  </g>
+
+  <g class="no-group" data-modal="m7" tabindex="0" role="button">
+    <rect class="no-rect" x="125" y="694" width="170" height="82" rx="14"/>
+    <circle cx="147" cy="718" r="11" fill="#f2f0e9"/><text class="no-num" x="147" y="722">5</text>
+    <text class="no-titulo" x="222" y="724">Banco de leads</text>
+    <text class="no-sub" x="212" y="744">cada etapa registrada:</text>
+    <text class="no-sub" x="212" y="760">de curioso a matriculado</text>
+  </g>
+
+  <g class="no-group" data-modal="m8" tabindex="0" role="button">
+    <rect class="no-rect" x="30" y="876" width="165" height="82" rx="14" style="stroke:#4fa3ff"/>
+    <circle cx="54" cy="900" r="11" fill="#4fa3ff"/><text class="no-num" x="54" y="904">6</text>
+    <text class="no-titulo" x="120" y="906">Meta Ads</text>
+    <text class="no-sub" x="112" y="926">verba vai pro anúncio</text>
+    <text class="no-sub" x="112" y="942">que gera matrícula</text>
+  </g>
+
+  <g class="no-group" data-modal="m9" tabindex="0" role="button">
+    <rect class="no-rect" x="225" y="876" width="165" height="82" rx="14" style="stroke:#ff7bac"/>
+    <circle cx="249" cy="900" r="11" fill="#ff7bac"/><text class="no-num" x="249" y="904">7</text>
+    <text class="no-titulo" x="315" y="906">Instagram</text>
+    <text class="no-sub" x="307" y="926">posts automáticos nos</text>
+    <text class="no-sub" x="307" y="942">melhores horários</text>
+  </g>
+
+  <g class="no-group" data-modal="m10" tabindex="0" role="button">
+    <rect class="no-rect" x="118" y="1042" width="184" height="70" rx="35" style="stroke:#ffd95e;stroke-dasharray:5 6"/>
+    <text class="no-titulo" x="210" y="1072" style="fill:#ffd95e;font-size:13px">♻ Ciclo contínuo</text>
+    <text class="no-sub" x="210" y="1090">cada matrícula ensina o sistema</text>
+  </g>
+
+  <text class="toque" x="210" y="1150">— toque nas caixas pra abrir as janelinhas —</text>
+
+  <!-- funil resumo -->
+  <g>
+    <text class="no-titulo" x="210" y="1200" style="font-size:14px;fill:#ffd95e">Os 2 níveis de conversão</text>
+    <rect x="60" y="1220" width="300" height="44" rx="10" fill="none" stroke="#35c97a" stroke-width="1.6"/>
+    <text class="no-titulo" x="210" y="1238" style="font-size:12px">Nível 1 · Lead convertido</text>
+    <text class="no-sub" x="210" y="1254">tirou dúvidas com o agente e AGENDOU a visita</text>
+    <rect x="90" y="1280" width="240" height="44" rx="10" fill="none" stroke="#4fa3ff" stroke-width="1.6"/>
+    <text class="no-titulo" x="210" y="1298" style="font-size:12px">Nível 2 · Conversão real</text>
+    <text class="no-sub" x="210" y="1314">virou aluno MATRICULADO (confirmado no KM)</text>
+    <text class="no-sub" x="210" y="1352" style="font-size:10px">O funil aperta: o sistema aprende qual anúncio gera</text>
+    <text class="no-sub" x="210" y="1367" style="font-size:10px">não só conversa — mas matrícula de verdade.</text>
+  </g>
+</svg>
+</div>
+
+<div class="legenda">
+  <span class="chip"><span class="bolinha" style="background:#35c97a"></span> lead / nível 1</span>
+  <span class="chip"><span class="bolinha" style="background:#4fa3ff"></span> matrícula / nível 2</span>
+  <span class="chip"><span class="bolinha" style="background:#ffd95e"></span> inteligência</span>
+  <span class="chip"><span class="bolinha" style="background:#ff7bac"></span> Instagram</span>
+</div>
+
+<section class="fases">
+  <h2>As 6 fases do projeto</h2>
+  <p class="sub-secao">Cada fase funciona sozinha — você colhe resultado antes de partir pra próxima.</p>
+  <div class="linha-fases">
+    <div class="fase"><span>Semanas 1–4</span><h3>Agente de atendimento</h3><p>WhatsApp + n8n + base de conhecimento. O agente começa a responder pais e agendar visitas (nível 1).</p></div>
+    <div class="fase"><span>Semanas 4–6</span><h3>Banco de dados organizado</h3><p>Leads centralizados com os estágios do funil + dados de matriculados agregados (LGPD-safe).</p></div>
+    <div class="fase"><span>Semanas 6–10</span><h3>Inteligência de Meta Ads</h3><p>Sistema lê campanhas, cruza com leads e ajusta verba com guardrails.</p></div>
+    <div class="fase"><span>Futuro próximo</span><h3>Integração KM Escolar</h3><p>Destrava o nível 2: rastrear qual anúncio gerou matrícula de verdade.</p></div>
+    <div class="fase"><span>Futuro próximo</span><h3>Instagram automático</h3><p>Posts nos melhores horários com templates híbridos.</p></div>
+    <div class="fase"><span>Visão maior</span><h3>Expansão</h3><p>Facilitta High School, remarketing, previsão de matrículas por região.</p></div>
+  </div>
+</section>
+
+<div class="rodape">
+  <p>Custo de infraestrutura: <strong>~US$ 30–160/mês</strong> — o restante é a verba de anúncio que você já investiria.</p>
+  <p style="margin-top:6px">RCS · Recreio dos Bandeirantes · plano vivo, feito pra evoluir com os dados.</p>
+</div>
+
+<!-- ===== JANELINHAS ===== -->
+<div class="veu" id="veu">
+  <div class="janela" role="dialog" aria-modal="true" id="janela-conteudo"></div>
+</div>
+
+<script>
+var MODAIS = {
+  m1:{num:'1',cor:'#35c97a',titulo:'Pai interessado',selo:null,
+    oque:'Um pai vê um anúncio ou post da escola e manda mensagem no WhatsApp. Pode ser 22h de domingo — o agente responde na hora.',
+    agente:['Detecta a <strong>origem</strong> da mensagem: qual anúncio ou post trouxe essa pessoa (isso alimenta toda a análise depois)','Abre a conversa com uma saudação no tom da RCS','Cria o registro inicial do lead no banco (estágio: <em>curioso</em>)'],
+    custo:{c:'mensal',t:'WhatsApp API: ~US$ 20–50/mês conforme volume'}},
+  m2:{num:'📖',cor:'#f2f0e9',titulo:'Base de conhecimento',selo:null,
+    oque:'O "manual da escola": séries, valores, horários, diferenciais, Dual Diploma, processo de matrícula. É a fonte oficial que o agente consulta antes de cada resposta.',
+    agente:['Consulta a base <strong>antes de cada resposta</strong> — nunca inventa informação','Se a pergunta não está na base, admite que não sabe e passa pra secretaria','Você atualiza o documento e o agente passa a responder o novo conteúdo na hora'],
+    custo:{c:'gratis',t:'Grátis — é só texto que você escreve'}},
+  m3:{num:'2',cor:'#ffd95e',titulo:'Agente de IA',selo:null,
+    oque:'O coração do sistema, rodando na n8n. Conversa com naturalidade, tira todas as dúvidas e conduz o pai até o agendamento.',
+    agente:['<strong>Recebe</strong> a mensagem e identifica a intenção (dúvida? valores? quer visitar?)','<strong>Consulta</strong> a base de conhecimento e responde','<strong>Coleta</strong> ao longo da conversa: nome, série de interesse, bairro','<strong>Decide</strong>: continua tirando dúvidas, oferece o agendamento, ou passa pra um humano (negociação de valores, casos delicados)','<strong>Atualiza</strong> o estágio do lead no banco: curioso → interessado'],
+    custo:{c:'centavos',t:'IA: ~US$ 10–30/mês · Servidor n8n: ~US$ 10/mês'}},
+  m4:{num:'3',cor:'#35c97a',titulo:'Visita agendada',selo:{cor:'#35c97a',txt:'✓ Nível 1 · Lead convertido'},
+    oque:'O momento-chave do atendimento: o pai sai da dúvida e marca uma visita à escola. Na sua régua, esse é o lead convertido.',
+    agente:['<strong>Oferece</strong> dias e horários disponíveis pra visita','<strong>Confirma</strong> a escolha do pai e registra o agendamento','<strong>Avisa</strong> a secretaria automaticamente (mensagem ou evento na agenda)','<strong>Envia</strong> ao pai a confirmação com endereço e orientações','<strong>Marca</strong> o lead como <em>convertido — nível 1</em> e registra qual anúncio o trouxe','Um dia antes, <strong>manda lembrete</strong> automático da visita'],
+    custo:{c:'gratis',t:'Agendamento: grátis (agenda/planilha) — só a msg do WhatsApp'}},
+  m5:{num:'4',cor:'#4fa3ff',titulo:'Matrícula feita',selo:{cor:'#4fa3ff',txt:'✓✓ Nível 2 · Conversão real'},
+    oque:'A conversão que importa de verdade: o aluno se matriculou. Esse nível só é rastreável automaticamente quando o KM Escolar estiver integrado — antes disso, dá pra registrar manualmente.',
+    agente:['<strong>Detecta</strong> (via KM) que a matrícula foi registrada','<strong>Cruza</strong> com o banco de leads: encontra a conversa original daquela família','<strong>Marca</strong> o lead como <em>conversão real — nível 2</em>','<strong>Fecha o ciclo da atribuição</strong>: agora se sabe qual anúncio gerou uma matrícula (não só uma conversa)','<strong>Envia</strong> mensagem de boas-vindas à família (opcional)'],
+    custo:{c:'gratis',t:'Sem custo extra — depende da integração com o KM'}},
+  m6:{num:'🏫',cor:'#4fa3ff',titulo:'KM Escolar (fase futura)',selo:null,
+    oque:'O sistema de gestão da escola. Quando integrado, é ele que confirma pro agente quem realmente virou aluno — e mantém as informações sempre atualizadas.',
+    agente:['<strong>Consulta</strong> vagas abertas e séries em tempo real durante as conversas','<strong>Verifica</strong> o calendário escolar pra responder datas com precisão','<strong>Recebe</strong> a confirmação de matrícula e dispara o nível 2 no funil','Fornece dados <strong>agregados</strong> de regiões pra análise (LGPD-safe: nunca dado individual pro Meta)'],
+    custo:{c:'gratis',t:'1º passo: perguntar ao suporte do KM se existe API de integração'}},
+  m7:{num:'5',cor:'#f2f0e9',titulo:'Banco de leads',selo:null,
+    oque:'A memória do sistema. Cada família tem seu registro com o caminho completo pelo funil.',
+    agente:['Registra cada lead com: nome, bairro, série, origem (qual anúncio) e estágio','Funil completo: <strong>curioso → interessado → agendou (nível 1) → matriculou (nível 2)</strong>','Detecta leads parados: agendou e não apareceu? O agente pode mandar follow-up','<strong>LGPD:</strong> dados de matriculados usados só de forma agregada; nada individual sobe pro Meta sem consentimento'],
+    custo:{c:'gratis',t:'Grátis — planilha ou banco de dados simples'}},
+  m8:{num:'6',cor:'#4fa3ff',titulo:'Meta Ads — ajuste em tempo real',selo:null,
+    oque:'Com os dois níveis de conversão, o sistema descobre qual anúncio gera matrícula (e não só clique ou conversa) e realoca a verba pra lá.',
+    agente:['<strong>Lê</strong> a performance de cada campanha (Marketing API — grátis)','<strong>Cruza</strong>: custo por lead nível 1 e custo por matrícula nível 2, por anúncio','<strong>Ajusta</strong> a verba: mais no que gera matrícula, menos no que só gera curioso','<strong>Guardrails:</strong> nunca muda mais que 15–20% ao dia; mudanças grandes pedem sua aprovação','<strong>Envia</strong> relatório semanal do que ajustou e por quê'],
+    custo:{c:'gratis',t:'API grátis · verba de anúncio: você define'}},
+  m9:{num:'7',cor:'#ff7bac',titulo:'Instagram — posts automáticos',selo:null,
+    oque:'O sistema aprende os melhores horários e temas com os leads, e publica sozinho. Não tem ligação com o KM — recebe insumo só da Análise.',
+    agente:['<strong>Identifica</strong> horário e tema ideais (ex: leads da Barra chegam à noite interessados em Dual Diploma → post de Dual Diploma às 19h)','<strong>Escolhe</strong> um dos 10–15 templates que você criou com a identidade da RCS','<strong>Adapta</strong> detalhes via IA: série, data, chamada (centavos por post)','<strong>Publica</strong> automaticamente via Instagram API (grátis)','Post orgânico não segmenta por região — o contorno é variar o <strong>tema por horário</strong>'],
+    custo:{c:'centavos',t:'API grátis · IA adapta detalhes: centavos por post'}},
+  m10:{num:'♻',cor:'#ffd95e',titulo:'Ciclo contínuo',selo:null,
+    oque:'Anúncios e posts melhores trazem novos pais pro WhatsApp — e cada nova conversa e matrícula deixa o sistema mais preciso.',
+    agente:['Cada lead novo <strong>refina</strong> a análise de horários, regiões e conteúdos','Cada matrícula <strong>confirma</strong> (ou corrige) o que o sistema achava que funcionava','Com o tempo: <strong>menos verba desperdiçada, mais matrícula por real investido</strong>'],
+    custo:{c:'gratis',t:'O ciclo em si não custa nada — é o sistema trabalhando'}}
+};
+
+var veu = document.getElementById('veu');
+var janela = document.getElementById('janela-conteudo');
+
+function abrirModal(id){
+  var m = MODAIS[id];
+  if(!m) return;
+  var html = '<div class="janela-topo">'
+    + '<span class="janela-num" style="background:' + m.cor + '">' + m.num + '</span>'
+    + '<h3>' + m.titulo + '</h3>'
+    + '<button class="fechar" aria-label="Fechar">✕</button></div>';
+  if(m.selo){
+    html += '<span class="selo-txt" style="background:' + m.selo.cor + ';color:#0f231f">' + m.selo.txt + '</span>';
+  }
+  html += '<h4>O que acontece aqui</h4><p>' + m.oque + '</p>';
+  html += '<h4>O que o agente executa</h4><ol>';
+  for(var i=0;i<m.agente.length;i++){ html += '<li>' + m.agente[i] + '</li>'; }
+  html += '</ol>';
+  html += '<span class="custo ' + m.custo.c + '">' + m.custo.t + '</span>';
+  janela.innerHTML = html;
+  veu.classList.add('aberto');
+  janela.querySelector('.fechar').addEventListener('click', fecharModal);
+}
+function fecharModal(){ veu.classList.remove('aberto'); }
+veu.addEventListener('click', function(e){ if(e.target === veu) fecharModal(); });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') fecharModal(); });
+
+var nos = document.querySelectorAll('.no-group');
+for(var i=0;i<nos.length;i++){
+  (function(no){
+    no.addEventListener('click', function(){ abrirModal(no.getAttribute('data-modal')); });
+    no.addEventListener('keydown', function(e){
+      if(e.key==='Enter'||e.key===' '){ e.preventDefault(); abrirModal(no.getAttribute('data-modal')); }
+    });
+  })(nos[i]);
+}
+</script>
+</body>
+</html>
